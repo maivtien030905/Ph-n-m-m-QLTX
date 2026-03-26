@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_quanly_taisan,quanly.taisan,model_quanly_taisan,base.group_user,1,1,1,1
+access_quanly_loai_taisan,quanly.loai_taisan,model_quanly_loai_taisan,base.group_user,1,1,1,1
+access_quanly_suachua,quanly.suachua,model_quanly_suachua,base.group_user,1,1,1,1
+access_quanly_diadiem,quanly.diadiem,model_quanly_diadiem,base.group_user,1,1,1,1

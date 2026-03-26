@@ -1,0 +1,343 @@
+<odoo>
+  <data>
+    <record id="action_ai_mass_evaluate" model="ir.actions.server">
+        <field name="name">🚀 Chạy AI Đánh giá Hàng loạt</field>
+        <field name="type">ir.actions.server</field>
+        <field name="model_id" ref="model_quanly_taisan"/>
+        <field name="binding_model_id" ref="model_quanly_taisan"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="state">code</field>
+        <field name="code">
+            if records:
+                records.action_ai_predict_quality()
+        </field>
+    </record>
+
+    <record id="view_taisan_search" model="ir.ui.view">
+        <field name="name">quanly.taisan.search</field>
+        <field name="model">quanly.taisan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Tên / Mã TS" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <field name="employee_id" string="Người sử dụng"/>
+                <field name="category_id"/>
+                <field name="location_id"/>
+                
+                <filter string="🟢 Tài sản Tốt" name="good_health" domain="[('quality_status', '=', 'tot')]"/>
+                <filter string="🔴 Cần Thanh lý (AI)" name="bad_health" domain="[('quality_status', '=', 'kem')]"/>
+                <separator/>
+                <filter string="🔧 Đang bảo trì" name="need_maintenance" domain="[('state', '=', 'bao_tri')]"/>
+                
+                <group expand="0" string="Gom nhóm theo...">
+                    <filter string="Trạng thái" name="group_state" context="{'group_by':'state'}"/>
+                    <filter string="Sức khỏe AI" name="group_health" context="{'group_by':'quality_status'}"/>
+                    <filter string="Phòng ban" name="group_department" context="{'group_by':'department_id'}"/>
+                    <filter string="Vị trí" name="group_parent_location" context="{'group_by':'location_id'}"/>
+                </group>
+
+                <searchpanel>
+                    <field name="state" icon="fa-tasks" enable_counters="1" string="Trạng thái sử dụng"/>
+                    <field name="quality_status" icon="fa-heartbeat" enable_counters="1" string="AI Đánh giá Chất lượng"/>
+                    <field name="location_id" icon="fa-building-o" enable_counters="1" select="multi" string="Vị trí lắp đặt"/>
+                    <field name="category_id" icon="fa-tags" enable_counters="1" select="multi" string="Loại tài sản"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_taisan_pivot" model="ir.ui.view">
+        <field name="name">quanly.taisan.pivot</field>
+        <field name="model">quanly.taisan</field>
+        <field name="arch" type="xml">
+            <pivot string="Phân tích Nguyên giá Tài sản" sample="1">
+                <field name="category_id" type="row"/>
+                <field name="location_id" type="row"/>
+                <field name="quality_status" type="col"/>
+                <field name="purchase_value" type="measure" string="Tổng Nguyên Giá"/>
+                <field name="current_value" type="measure" string="Giá trị còn lại"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_taisan_graph_pie" model="ir.ui.view">
+        <field name="name">quanly.taisan.graph.pie</field>
+        <field name="model">quanly.taisan</field>
+        <field name="arch" type="xml">
+            <graph string="Cơ cấu đầu tư tài sản" type="pie" sample="1">
+                <field name="category_id"/>
+                <field name="purchase_value" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_taisan_graph" model="ir.ui.view">
+        <field name="name">quanly.taisan.graph</field>
+        <field name="model">quanly.taisan</field>
+        <field name="arch" type="xml">
+            <graph string="Tình trạng sử dụng" type="bar" stacked="True" sample="1">
+                <field name="state"/>
+                <field name="purchase_value" type="measure" string="Tổng Nguyên giá"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_taisan_kanban" model="ir.ui.view">
+        <field name="name">quanly.taisan.kanban</field>
+        <field name="model">quanly.taisan</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile" default_group_by="state" sample="1">
+                <field name="id"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="image"/>
+                <field name="state"/>
+                <field name="purchase_value"/>
+                <field name="employee_id"/>
+                <field name="quality_status"/>
+                <field name="ai_health_score"/>
+                <field name="activity_ids"/>
+                <field name="activity_state"/>
+                <progressbar field="quality_status" colors='{"tot": "success", "kha": "warning", "kem": "danger"}' sum_field="purchase_value"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click oe_kanban_card" 
+                             t-attf-style="border-radius: 8px; border-left: 5px solid #{record.quality_status.raw_value == 'tot' ? '#28a745' : (record.quality_status.raw_value == 'kha' ? '#ffc107' : '#dc3545')}; box-shadow: 0 2px 4px rgba(0,0,0,0.1); position: relative;">
+                            
+                            <widget name="web_ribbon" title="Đã Thanh Lý" bg_color="bg-danger" attrs="{'invisible': [('state', '!=', 'thanh_ly')]}"/>
+                            <widget name="web_ribbon" title="Bảo Trì" bg_color="bg-warning" attrs="{'invisible': [('state', '!=', 'bao_tri')]}"/>
+
+                            <div class="o_dropdown_kanban dropdown">
+                                <a class="dropdown-toggle o-no-caret btn" role="button" data-toggle="dropdown" href="#" aria-label="Menu" title="Thao tác nhanh">
+                                    <span class="fa fa-ellipsis-v"/>
+                                </a>
+                                <div class="dropdown-menu" role="menu">
+                                    <a role="menuitem" type="object" name="action_create_repair_ticket" class="dropdown-item text-danger"><i class="fa fa-wrench"/> Báo hỏng nhanh</a>
+                                    <a role="menuitem" type="object" name="action_ban_giao" class="dropdown-item"><i class="fa fa-handshake-o"/> Bàn giao</a>
+                                </div>
+                            </div>
+
+                            <div class="o_kanban_image me-3">
+                                <img t-att-src="kanban_image('quanly.taisan', 'image', record.id.raw_value)" alt="Tài sản" class="o_image_64_contain"/>
+                            </div>
+                            <div class="oe_kanban_details">
+                                <div class="o_kanban_record_top mb-1">
+                                    <div class="o_kanban_record_headings">
+                                        <strong class="o_kanban_record_title" style="font-size: 15px;">
+                                            <field name="name"/>
+                                        </strong>
+                                        <small class="text-muted d-block">
+                                            <i class="fa fa-barcode"/> <field name="code"/>
+                                        </small>
+                                    </div>
+                                </div>
+                                <div class="mt-1 mb-2">
+                                    <span class="text-primary fw-bold" style="font-size: 14px;">
+                                        <field name="purchase_value" widget="monetary"/>
+                                    </span>
+                                </div>
+                                <div class="o_kanban_record_bottom mt-auto">
+                                    <div class="oe_kanban_bottom_left">
+                                        <span t-attf-class="badge rounded-pill #{record.quality_status.raw_value == 'tot' ? 'bg-success' : (record.quality_status.raw_value == 'kha' ? 'bg-warning' : 'bg-danger')}" title="Sức khỏe AI">
+                                            <i class="fa fa-heartbeat"/> <field name="ai_health_score"/> đ
+                                        </span>
+                                    </div>
+                                    <div class="oe_kanban_bottom_right">
+                                        <div class="o_kanban_inline_block me-2">
+                                            <field name="activity_ids" widget="kanban_activity"/>
+                                        </div>
+                                        <img t-if="record.employee_id.raw_value" 
+                                             t-att-src="kanban_image('hr.employee', 'avatar_128', record.employee_id.raw_value)" 
+                                             t-att-title="record.employee_id.value" 
+                                             class="oe_kanban_avatar rounded-circle"
+                                             style="width: 26px; height: 26px; border: 1px solid #ccc;"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_taisan_tree" model="ir.ui.view">
+      <field name="name">quanly.taisan.tree</field>
+      <field name="model">quanly.taisan</field>
+      <field name="arch" type="xml">
+        <tree decoration-info="state=='luu_tru'" decoration-success="state=='dang_dung'" decoration-danger="state=='thanh_ly'">
+          <field name="code"/>
+          <field name="name"/>
+          <field name="category_id"/>
+          <field name="employee_id"/>
+          <field name="purchase_value" widget="monetary" sum="Tổng Đầu tư"/>
+          <field name="quality_status" widget="badge" decoration-success="quality_status == 'tot'" decoration-warning="quality_status == 'kha'" decoration-danger="quality_status == 'kem'"/>
+          <field name="state" widget="badge" decoration-success="state == 'dang_dung'" decoration-info="state == 'luu_tru'"/>
+        </tree>
+      </field>
+    </record>
+
+    <record id="view_taisan_form" model="ir.ui.view">
+      <field name="name">quanly.taisan.form</field>
+      <field name="model">quanly.taisan</field>
+      <field name="arch" type="xml">
+        <form>
+          <header>
+            <button name="action_create_repair_ticket" string="🚨 Báo hỏng nhanh" type="object" class="btn-danger" attrs="{'invisible': [('state', 'in', ['bao_tri','thanh_ly'])]}"/>
+            <button name="action_nhap_kho" string="📥 Nhập kho" type="object" class="oe_highlight" attrs="{'invisible': [('state', 'not in', ['moi','bao_tri'])]}"/>
+            <button name="action_ban_giao" string="🤝 Bàn giao" type="object" class="oe_highlight" attrs="{'invisible': [('state', '!=', 'luu_tru')]}"/>
+            <button name="action_bao_tri" string="🔧 Bảo trì định kỳ" type="object" class="btn-warning" attrs="{'invisible': [('state', 'not in', ['dang_dung','luu_tru'])]}"/>
+            <button name="action_thanh_ly" string="❌ Thanh lý" type="object" attrs="{'invisible': [('state', 'not in', ['dang_dung','bao_tri','luu_tru'])]}"/>
+            <field name="state" widget="statusbar" statusbar_visible="moi,luu_tru,dang_dung,bao_tri,thanh_ly"/>
+          </header>
+          
+          <sheet>
+            <div class="oe_button_box" name="button_box">
+                <button name="action_view_repairs" type="object" class="oe_stat_button" icon="fa-wrench">
+                    <field name="repair_count" widget="statinfo" string="Lần sửa chữa"/>
+                </button>
+            </div>
+            <field name="image" widget="image" class="oe_avatar"/>
+            <div class="oe_title">
+              <label for="name"/>
+              <h1><field name="name" placeholder="Ví dụ: Laptop Macbook Pro..."/></h1>
+              <h3><field name="code"/></h3>
+            </div>
+            <group>
+              <group string="📝 Thông tin chi tiết">
+                <field name="category_id" placeholder="Chọn Loại..."/>
+                <field name="location_id" placeholder="Chọn Vị trí lắp đặt..."/>
+                <field name="serial_no"/>
+                <field name="manufacturer"/>
+                <field name="model_year"/>
+              </group>
+              <group string="👤 Quản lý sử dụng">
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <field name="current_value" widget="monetary" decoration-info="1" style="font-size: 16px; font-weight: bold;"/>
+              </group>
+            </group>
+            <notebook>
+              <page string="📝 Mô tả">
+                  <field name="description" placeholder="Ghi chú chi tiết..."/>
+              </page>
+              <page string="💰 Quản lý Tài chính">
+                <group>
+                    <group string="1. Mua mới (Đầu tư)">
+                        <field name="vendor_id" placeholder="Nhà cung cấp..."/>
+                        <field name="purchase_value" widget="monetary"/>
+                        <field name="purchase_date"/>
+                        <button name="action_create_purchase_bill" string="📄 Tạo HĐ Mua" type="object" class="btn-info"/>
+                    </group>
+                    <group string="2. Bán (Thanh lý)">
+                        <field name="customer_id" placeholder="Người mua..."/>
+                        <field name="sale_value" widget="monetary"/>
+                        <field name="sale_date"/>
+                        <button name="action_create_sale_invoice" string="📄 Tạo HĐ Bán" type="object" class="btn-success"/>
+                    </group>
+                </group>
+                <separator string="3. Khấu hao (Nội bộ)"/>
+                <group col="4">
+                    <field name="journal_id"/> <field name="duration_months"/> <field name="account_expense_id"/> <field name="account_depreciation_id"/>
+                </group>
+                <button name="action_create_depreciation_moves" string="⚡ Tạo bảng Khấu hao" type="object" class="btn-primary"/>
+                <separator string="📊 Lịch sử Hóa đơn / Bút toán"/>
+                <field name="finance_move_ids" readonly="1">
+                    <tree decoration-info="state == 'draft'" decoration-success="state == 'posted'">
+                        <field name="date"/> <field name="ref"/> <field name="partner_id" string="Đối tác"/> 
+                        <field name="move_type" string="Loại"/> <field name="amount_total" string="Tổng tiền"/> 
+                        <field name="state" widget="badge" decoration-success="state == 'posted'" decoration-info="state == 'draft'"/>
+                    </tree>
+                </field>
+              </page>
+              <page string="🤖 Sửa chữa &amp; Đánh giá AI">
+                 <div class="row">
+                    <div class="col-md-7">
+                        <separator string="🛠️ Hồ sơ Sửa chữa / Bảo trì"/>
+                        <field name="repair_ids">
+                            <tree decoration-danger="state=='bao_hong'" decoration-warning="state=='dang_sua'" decoration-success="state=='hoan_thanh'">
+                                <field name="report_date"/>
+                                <field name="name"/>
+                                <field name="state" widget="badge" decoration-danger="state=='bao_hong'" decoration-warning="state=='dang_sua'" decoration-success="state=='hoan_thanh'"/>
+                                <field name="cost" sum="Tổng chi phí"/>
+                            </tree>
+                        </field>
+                        <group>
+                            <field name="total_repair_cost" widget="monetary" string="Tổng tiền đã sửa"/>
+                        </group>
+                    </div>
+                    <div class="col-md-5" style="border-left: 1px solid #ddd; padding-left: 20px;">
+                        <separator string="🧠 AI Đánh giá Chất lượng"/>
+                        <button name="action_ai_predict_quality" string="🚀 Chạy AI Đánh giá" type="object" class="btn-primary mb-3" icon="fa-magic"/>
+                        <group>
+                            <field name="ai_health_score" widget="progressbar" string="Sức khỏe Tài sản"/>
+                            <field name="quality_status" widget="badge" decoration-success="quality_status == 'tot'" decoration-warning="quality_status == 'kha'" decoration-danger="quality_status == 'kem'"/>
+                            <field name="ai_maintenance_date"/>
+                        </group>
+                        <strong>Chi tiết phân tích:</strong>
+                        <field name="ai_quality_report" nolabel="1" readonly="1" style="background-color: #f8f9fa; border: 1px solid #ced4da; padding: 10px; border-radius: 5px; font-family: monospace; white-space: pre-wrap; width: 100%;"/>
+                    </div>
+                 </div>
+              </page>
+            </notebook>
+          </sheet>
+        </form>
+      </field>
+    </record>
+
+    <record id="view_suachua_tree" model="ir.ui.view">
+        <field name="name">quanly.suachua.tree</field>
+        <field name="model">quanly.suachua</field>
+        <field name="arch" type="xml">
+            <tree decoration-danger="state=='bao_hong'" decoration-warning="state=='dang_sua'" decoration-success="state=='hoan_thanh'">
+                <field name="report_date"/>
+                <field name="asset_id"/>
+                <field name="name"/>
+                <field name="employee_report_id"/>
+                <field name="cost" sum="Tổng chi phí sửa"/>
+                <field name="state" widget="badge" decoration-danger="state=='bao_hong'" decoration-warning="state=='dang_sua'" decoration-success="state=='hoan_thanh'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_suachua_form" model="ir.ui.view">
+        <field name="name">quanly.suachua.form</field>
+        <field name="model">quanly.suachua</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_dang_sua" string="🔧 Tiến hành Sửa chữa" type="object" class="oe_highlight" attrs="{'invisible': [('state', '!=', 'bao_hong')]}"/>
+                    <button name="action_hoan_thanh" string="✅ Đã Sửa Xong" type="object" class="btn-success" attrs="{'invisible': [('state', '!=', 'dang_sua')]}"/>
+                    <field name="state" widget="statusbar" statusbar_visible="bao_hong,dang_sua,hoan_thanh"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Tóm tắt sự cố"/>
+                        <h1><field name="name" placeholder="Ví dụ: Máy in kẹt giấy, Laptop không lên nguồn..."/></h1>
+                    </div>
+                    <group>
+                        <group string="1. Thông tin Báo hỏng">
+                            <field name="asset_id" placeholder="Chọn tài sản bị hỏng..."/>
+                            <field name="employee_report_id" placeholder="Người phát hiện..."/>
+                            <field name="report_date"/>
+                        </group>
+                        <group string="2. Nghiệm thu Sửa chữa">
+                            <field name="repair_date" attrs="{'invisible': [('state', '=', 'bao_hong')]}"/>
+                            <field name="cost" attrs="{'invisible': [('state', '=', 'bao_hong')]}"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="📝 Mô tả chi tiết lỗi / Ghi chú sửa chữa">
+                            <field name="note" placeholder="Nhập chi tiết tình trạng hỏng hóc hoặc linh kiện đã thay thế..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+  </data>
+</odoo>

@@ -1,0 +1,46 @@
+<odoo>
+  <data>
+    <record id="action_server_nhap_kho" model="ir.actions.server">
+        <field name="name">📥 Lưu trữ</field>
+        <field name="model_id" ref="model_quanly_taisan"/>
+        <field name="binding_model_id" ref="model_quanly_taisan"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_nhap_kho()</field>
+    </record>
+
+    <record id="action_server_ban_giao" model="ir.actions.server">
+        <field name="name">🤝 Đang sử dụng</field>
+        <field name="model_id" ref="model_quanly_taisan"/>
+        <field name="binding_model_id" ref="model_quanly_taisan"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_ban_giao()</field>
+    </record>
+
+    <record id="action_taisan_all" model="ir.actions.act_window">
+      <field name="name">Tất cả Tài sản</field>
+      <field name="res_model">quanly.taisan</field>
+      <field name="view_mode">kanban,tree,form,graph</field>
+    </record>
+
+    <record id="action_taisan_nhap_kho" model="ir.actions.act_window">
+      <field name="name">⚡ Cần Nhập kho</field>
+      <field name="res_model">quanly.taisan</field>
+      <field name="view_mode">tree,form</field>
+      <field name="domain">[('state', 'in', ['moi', 'bao_tri'])]</field>
+    </record>
+
+    <record id="action_taisan_ban_giao" model="ir.actions.act_window">
+      <field name="name">⚡ Sẵn sàng Bàn giao</field>
+      <field name="res_model">quanly.taisan</field>
+      <field name="view_mode">tree,form</field>
+      <field name="domain">[('state', '=', 'luu_tru')]</field>
+    </record>
+
+    <record id="action_taisan_dang_dung" model="ir.actions.act_window">
+      <field name="name">⚡ Đang sử dụng</field>
+      <field name="res_model">quanly.taisan</field>
+      <field name="view_mode">tree,form</field>
+      <field name="domain">[('state', '=', 'dang_dung')]</field>
+    </record>
+  </data>
+</odoo>
